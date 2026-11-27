@@ -36,9 +36,11 @@ android {
   namespace = "com.quran.labs.androidquran"
 
   defaultConfig {
+    applicationId = "com.quran.labs.androidquran.aydbio"
     versionCode = 3650
     versionName = "3.6.5"
     testInstrumentationRunner = "com.quran.labs.androidquran.core.QuranTestRunner"
+    buildConfigField("String", "FLAVOR", "\"madani\"")
   }
 
   buildFeatures.resValues = true
@@ -63,18 +65,17 @@ android {
   buildFeatures.buildConfig = true
 
   signingConfigs {
-    create("release") {
-      storeFile = file((project.property("STORE_FILE") as String))
-      storePassword = project.property("STORE_PASSWORD") as String
-      keyAlias = project.property("KEY_ALIAS") as String
-      keyPassword = project.property("KEY_PASSWORD") as String
+    create("debugConfig") {
+      storeFile = file("${rootDir}/debug.keystore")
+      storePassword = "android"
+      keyAlias = "androiddebugkey"
+      keyPassword = "android"
     }
-  }
-
-  flavorDimensions += listOf("pageType")
-  productFlavors {
-    create("madani") {
-      applicationId = "com.quran.labs.androidquran"
+    create("release") {
+      storeFile = file((project.findProperty("STORE_FILE") as? String) ?: "${rootDir}/debug.keystore")
+      storePassword = (project.findProperty("STORE_PASSWORD") as? String) ?: "android"
+      keyAlias = (project.findProperty("KEY_ALIAS") as? String) ?: "androiddebugkey"
+      keyPassword = (project.findProperty("KEY_PASSWORD") as? String) ?: "android"
     }
   }
 
@@ -89,6 +90,7 @@ android {
     }
 
     getByName("debug") {
+      signingConfig = signingConfigs.getByName("debugConfig")
       applicationIdSuffix = ".debug"
       versionNameSuffix = "-debug"
       matchingFallbacks += "release"
@@ -163,13 +165,14 @@ androidComponents {
     }
 
     if (applicationId.endsWith("debug")) {
-      val name = variant.flavorName ?: variant.name
-      variant.manifestPlaceholders.put("app_debug_label",
-        "Quran ${name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }}")
-      unitTestManifestPlaceholders?.put(
-        "app_debug_label",
+      val name = variant.flavorName?.takeIf { it.isNotBlank() }
+      val debugLabel = if (name != null) {
         "Quran ${name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }}"
-      )
+      } else {
+        "Quran"
+      }
+      variant.manifestPlaceholders.put("app_debug_label", debugLabel)
+      unitTestManifestPlaceholders?.put("app_debug_label", debugLabel)
     }
   }
 }
@@ -221,6 +224,7 @@ dependencies {
   implementation(project(":common:data"))
   implementation(project(":common:di"))
   implementation(project(":common:download"))
+  implementation(project(":common:drawing"))
   implementation(project(":common:networking"))
   implementation(project(":common:pages"))
   implementation(project(":common:preference"))
@@ -245,14 +249,24 @@ dependencies {
 
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.coroutines.android)
+  implementation(libs.kotlinx.collections.immutable)
 
   implementation(libs.retrofit)
   implementation(libs.converter.moshi)
 
   implementation(libs.androidx.appcompat)
+  implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.fragment.ktx)
+  implementation(libs.androidx.lifecycle.process)
+  implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.androidx.dynamicanimation)
+  implementation(libs.androidx.browser)
   implementation(libs.androidx.media)
   implementation(libs.androidx.media3.exoplayer)
+  // implementation(libs.androidx.media3.datasource.okhttp)
   implementation(libs.androidx.media3.session)
+  implementation(libs.onnxruntime.android)
   implementation(libs.androidx.localbroadcastmanager)
   implementation(libs.androidx.preference.ktx)
   implementation(libs.androidx.recyclerview)
@@ -262,7 +276,10 @@ dependencies {
 
   // compose
   implementation(libs.compose.foundation)
+  implementation(libs.compose.animation)
+  implementation(libs.compose.material)
   implementation(libs.compose.material3)
+  implementation(libs.compose.runtime)
   implementation(libs.compose.ui)
   implementation(libs.compose.ui.tooling.preview)
   implementation(libs.compose.ui.tooling)
@@ -287,13 +304,16 @@ dependencies {
   implementation(libs.androidx.work.runtime.ktx)
 
   implementation(libs.okhttp)
+  implementation(libs.okhttp.dnsoverhttps)
+  implementation(libs.okhttp.tls)
 
   implementation(libs.moshi)
   ksp(libs.moshi.codegen)
 
   implementation(libs.insetter)
   implementation(libs.timber)
-  debugImplementation(libs.leakcanary.android)
+  // Commented out: adds a duplicate MAIN/LAUNCHER activity (LeakLauncherActivity) and READ_EXTERNAL_STORAGE
+  // debugImplementation(libs.leakcanary.android)
 
   testImplementation(project(":common:test-utils"))
   testImplementation(libs.junit)

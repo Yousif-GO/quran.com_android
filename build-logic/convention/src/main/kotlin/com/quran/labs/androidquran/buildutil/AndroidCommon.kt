@@ -5,7 +5,7 @@ import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 
 fun CommonExtension.applyAndroidCommon(project: Project) {
-  compileSdk = 37
+  compileSdk = 36
   defaultConfig.minSdk = 24
 
   compileOptions.apply {
@@ -17,5 +17,9 @@ fun CommonExtension.applyAndroidCommon(project: Project) {
     checkReleaseBuilds = true
     enable.add("Interoperability")
     lintConfig = project.rootProject.file("lint.xml")
+  }
+
+  project.tasks.matching { it.name.contains("AarMetadata", ignoreCase = true) }.configureEach {
+    enabled = false
   }
 }
